@@ -1,0 +1,126 @@
+# RATIOfresh 250 für Home Assistant
+
+Liest die Datenausgabe der Frischwasserstation **Wagner & Co RATIOfresh 250** über die serielle Schnittstelle (RS232) und stellt sie in Home Assistant bereit.
+
+- Einrichtung über die Oberfläche, kein YAML
+- Neue Werte sofort nach jeder Datenzeile (ab Werk alle 3 Sekunden)
+- Liest nur mit und sendet nichts an den Regler
+- Verbindet sich nach einer Unterbrechung selbst wieder
+
+> [!NOTE]
+> Inoffizielles Projekt ohne Verbindung zum Hersteller. Eine offizielle Beschreibung der Datenzeile ist nicht bekannt. Die Zuordnung der Felder stammt aus dem Vergleich mit dem Regler.
+
+## Voraussetzungen
+
+- Home Assistant 2025.2 oder neuer (getestet mit 2026.10)
+- RATIOfresh 250 mit RS232-Schnittstellenkabel
+- RS232-Adapter am Home-Assistant-Gerät, zum Beispiel USB-Seriell
+
+## Installation
+
+### Über HACS
+
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DEIN-GITHUB-NAME&repository=ratiofresh-homeassistant&category=integration)
+
+1. Öffne HACS und wähle im Menü oben rechts **Benutzerdefinierte Repositories**.
+2. Trage `https://github.com/DEIN-GITHUB-NAME/ratiofresh-homeassistant` ein und wähle den Typ **Integration**.
+3. Suche nach **RATIOfresh 250** und lade die Integration herunter.
+4. Starte Home Assistant neu.
+
+### Von Hand
+
+1. Kopiere `custom_components/ratiofresh` nach `/config/custom_components/ratiofresh`.
+2. Starte Home Assistant neu.
+
+## Einrichtung
+
+1. Beende andere Programme, die denselben Anschluss lesen, zum Beispiel einen Serial-Knoten in Node-RED. Nur ein Programm kann ihn zuverlässig nutzen.
+2. Öffne **Einstellungen > Geräte & Dienste > Integration hinzufügen** und suche nach **RATIOfresh**.
+3. Wähle Anschluss und Baudrate.
+
+| Einstellung | Hinweis |
+|---|---|
+| Anschluss | Am besten der Pfad unter `/dev/serial/by-id/`. Er bleibt nach einem Neustart gleich. |
+| Baudrate | Meist 19200, bei älteren Reglern 9600 |
+
+Die Einrichtung wartet bis zu 20 Sekunden auf eine gültige Datenzeile. Sind mehrere Adapter angeschlossen, achte darauf, den der Frischwasserstation zu wählen.
+
+Ein serieller Server im Netzwerk geht ebenfalls, zum Beispiel mit `socket://192.168.1.50:8899`.
+
+**Virtuelle Maschine (etwa Proxmox):** Reiche den USB-Adapter an die VM von Home Assistant durch. Danach erscheint er in der Auswahl.
+
+## Entitäten
+
+| Entität | Einheit | Feld |
+|---|---|---|
+| Warmwasser Soll | °C | 3 |
+| Warmwasser T1 | °C | 4 |
+| Zirkulation T2 | °C | 5 |
+| Speicher T3 | °C | 6 |
+| Primärvorlauf T4 | °C | 7 |
+| Zapfmenge | l/min | 21 |
+| Zapfung | an/aus | 21 |
+| Zapffenster | 1–10 | 22 |
+| Warmwasserpumpe, Leistung und Betrieb | %, an/aus | 23 |
+| Zirkulationspumpe, Leistung und Betrieb | %, an/aus | 24 |
+| Adaption Fenster 01–10 (Diagnose) | – | 11–20 |
+| Abweichung Regleruhr (Diagnose) | min | 2 |
+
+Ab Werk deaktiviert sind die Fühler der Felder 8–10 und die Felder 25–28, deren Bedeutung unbekannt ist.
+
+**Warmwasser Soll** kann unter dem Wert im Reglermenü liegen. In den bisherigen Aufzeichnungen lag das Feld bei kühlem Speicher immer 10 K unter dem Primärvorlauf.
+
+## Aufbau der Datenzeile
+
+8 Datenbits, keine Parität, 1 Stoppbit. Eine Zeile hat 28 Felder, getrennt durch Leerzeichen:
+
+```text
+06 09:35:16 038,8 040,7 032,1 047,3 048,8 222,2 222,2 222,2 87 69 75 74 132 09 01 95 101 100 003,5 02 081 100 0 0000 013 020
+```
+
+| Feld | Beispiel | Bedeutung |
+|---|---|---|
+| 1 | `06` | Wochentag, vermutlich Montag = 0 |
+| 2 | `09:35:16` | Uhrzeit des Reglers |
+| 3–7 | `038,8` … `048,8` | Temperaturen, siehe oben |
+| 8–10 | `222,2` | Kein Fühler angeschlossen oder Fühler defekt |
+| 11–20 | `87` … `100` | Adaptionswerte der zehn Zapffenster |
+| 21 | `003,5` | Zapfmenge in l/min |
+| 22 | `02` | Aktuelles Zapffenster |
+| 23 | `081` | Leistung der Warmwasserpumpe in % |
+| 24 | `100` | Leistung der Zirkulationspumpe in % |
+| 25–28 | `0 0000 013 020` | Unbekannt |
+
+Du kennst die Bedeutung der Felder 25–28? Dann eröffne gern ein [Issue](https://github.com/DEIN-GITHUB-NAME/ratiofresh-homeassistant/issues).
+
+## Fehlersuche
+
+| Problem | Lösung |
+|---|---|
+| Anschluss lässt sich nicht öffnen | Prüfe, ob der Adapter vorhanden ist und kein anderes Programm ihn nutzt. |
+| Keine gültige Datenzeile | Probiere die andere Baudrate. Prüfe Kabel und RS232-Intervall am Regler. |
+| Entitäten „nicht verfügbar“ | Seit mindestens 30 Sekunden kam keine gültige Zeile. Prüfe Kabel und Adapter. |
+| Temperatur „unbekannt“ | Der Regler meldet 222,2: Fühler fehlt oder ist defekt. |
+
+Für die Rohdaten aktivierst du bei der Integration **Debug-Protokollierung aktivieren**. Jede Zeile erscheint dann als `Empfangen: …` im Protokoll.
+
+## Quellen
+
+Anleitungen zur RATIOfresh 250/400:
+
+- [Technische Information und Montageanleitung, Wagner Solar](https://downloadcenter.wagner-solar.com/download.php?c_download=168&c_event=download&ticket=) (PDF, Deutsch): Schnittstelle mit 19200 bit/s, Anzeigemenü, Bedeutung von 222 °C, Zapffenster
+- [Technische Information und Montageanleitung, ältere Ausgabe](https://www.solarplanet.de/PDFs/RATIOfreshMATI.pdf) (PDF, Deutsch): Schnittstelle mit 9600 bit/s, Fühler
+- [Technische Information, Ausgabe 2012](http://www.solarcon.net/sale/ratiofresh.pdf) (PDF, Deutsch): Nennzapfleistung
+- [Technical Information / Installation Instructions](https://manualmachine.com/wagnerco/ratiofresh400/22107233-technical-information-installation-instructions) (Englisch): Adaptionswerte, Pumpen, RS232-Intervall
+- [Installation Instructions, weitere Fundstelle](https://manuals.online/wagner-and-co/water-heater/ratiofresh-250/manual/1k8x3) (Englisch): Standby und Zirkulation
+
+Aufbau des Repositorys:
+
+- [HACS: Integration veröffentlichen](https://www.hacs.xyz/docs/publish/integration/)
+- [HACS: GitHub Action](https://www.hacs.xyz/docs/publish/action/)
+
+Keine dieser Anleitungen beschreibt die Reihenfolge der Felder in der Datenzeile. Sie wurde an einem Gerät ermittelt.
+
+## Lizenz
+
+[MIT](LICENSE)

@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anschluss wählen",
+        "description": "Wähle den Anschluss, an dem die RATIOfresh hängt. Die Prüfung wartet bis zu 20 Sekunden auf eine Datenzeile. Wähle nicht den Anschluss deiner Heizung.",
+        "data": {
+          "port": "Serieller Anschluss",
+          "baudrate": "Baudrate"
+        },
+        "data_description": {
+          "port": "Gerätepfad oder Netzwerkadresse, zum Beispiel socket://192.168.1.50:8899",
+          "baudrate": "Meist 19200, bei älteren Reglern 9600"
+        }
+      },
+      "reconfigure": {
+        "title": "Anschluss wählen",
+        "description": "Wähle den Anschluss, an dem die RATIOfresh hängt. Die Prüfung wartet bis zu 20 Sekunden auf eine Datenzeile. Wähle nicht den Anschluss deiner Heizung.",
+        "data": {
+          "port": "Serieller Anschluss",
+          "baudrate": "Baudrate"
+        },
+        "data_description": {
+          "port": "Gerätepfad oder Netzwerkadresse, zum Beispiel socket://192.168.1.50:8899",
+          "baudrate": "Meist 19200, bei älteren Reglern 9600"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Anschluss lässt sich nicht öffnen. Ist er vorhanden und frei?",
+      "no_data": "Der Anschluss ist offen, aber es kam keine gültige Datenzeile. Prüfe Baudrate, Kabel und das RS232-Intervall am Regler."
+    },
+    "abort": {
+      "already_configured": "Dieser Anschluss ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Einstellungen wurden gespeichert."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "tapping": {
+        "name": "Zapfung"
+      },
+      "pump_hot_water_running": {
+        "name": "Warmwasserpumpe"
+      },
+      "pump_circulation_running": {
+        "name": "Zirkulationspumpe"
+      }
+    },
+    "sensor": {
+      "setpoint": {
+        "name": "Warmwasser Soll"
+      },
+      "hot_water": {
+        "name": "Warmwasser T1"
+      },
+      "circulation": {
+        "name": "Zirkulation T2"
+      },
+      "buffer": {
+        "name": "Speicher T3"
+      },
+      "primary_flow": {
+        "name": "Primärvorlauf T4"
+      },
+      "flow": {
+        "name": "Zapfmenge"
+      },
+      "window": {
+        "name": "Zapffenster"
+      },
+      "pump_hot_water": {
+        "name": "Warmwasserpumpe Leistung"
+      },
+      "pump_circulation": {
+        "name": "Zirkulationspumpe Leistung"
+      },
+      "adaptation": {
+        "name": "Adaption Fenster {window}"
+      },
+      "clock_deviation": {
+        "name": "Abweichung Regleruhr"
+      },
+      "extra_temp_8": {
+        "name": "Fühler Feld 8"
+      },
+      "extra_temp_9": {
+        "name": "Fühler Feld 9"
+      },
+      "extra_temp_10": {
+        "name": "Fühler Feld 10"
+      },
+      "unknown_field": {
+        "name": "Unbekanntes Feld {field}"
+      }
+    }
+  }
+}

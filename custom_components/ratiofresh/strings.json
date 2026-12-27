@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select port",
+        "description": "Select the port the RATIOfresh is connected to. The check waits up to 20 seconds for a data line.",
+        "data": {
+          "port": "Serial port",
+          "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "port": "Device path or network address, for example socket://192.168.1.50:8899",
+          "baudrate": "Usually 19200, 9600 on older controllers"
+        }
+      },
+      "reconfigure": {
+        "title": "Select port",
+        "description": "Select the port the RATIOfresh is connected to. The check waits up to 20 seconds for a data line.",
+        "data": {
+          "port": "Serial port",
+          "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "port": "Device path or network address, for example socket://192.168.1.50:8899",
+          "baudrate": "Usually 19200, 9600 on older controllers"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The port cannot be opened. Does it exist and is it free?",
+      "no_data": "The port is open, but no valid data line arrived. Check baud rate, cable and the RS232 interval on the controller."
+    },
+    "abort": {
+      "already_configured": "This port is already configured.",
+      "reconfigure_successful": "Settings saved."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "tapping": {
+        "name": "Tapping"
+      },
+      "pump_hot_water_running": {
+        "name": "Hot water pump"
+      },
+      "pump_circulation_running": {
+        "name": "Circulation pump"
+      }
+    },
+    "sensor": {
+      "setpoint": {
+        "name": "Hot water setpoint"
+      },
+      "hot_water": {
+        "name": "Hot water T1"
+      },
+      "circulation": {
+        "name": "Circulation T2"
+      },
+      "buffer": {
+        "name": "Buffer T3"
+      },
+      "primary_flow": {
+        "name": "Primary flow T4"
+      },
+      "flow": {
+        "name": "Flow rate"
+      },
+      "window": {
+        "name": "Tapping window"
+      },
+      "pump_hot_water": {
+        "name": "Hot water pump output"
+      },
+      "pump_circulation": {
+        "name": "Circulation pump output"
+      },
+      "adaptation": {
+        "name": "Adaptation window {window}"
+      },
+      "clock_deviation": {
+        "name": "Controller clock deviation"
+      },
+      "extra_temp_8": {
+        "name": "Sensor field 8"
+      },
+      "extra_temp_9": {
+        "name": "Sensor field 9"
+      },
+      "extra_temp_10": {
+        "name": "Sensor field 10"
+      },
+      "unknown_field": {
+        "name": "Unknown field {field}"
+      }
+    }
+  }
+}
