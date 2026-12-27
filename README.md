@@ -23,7 +23,7 @@ Liest die Datenausgabe der Frischwasserstation **Wagner & Co RATIOfresh 250** ü
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DEIN-GITHUB-NAME&repository=ratiofresh-homeassistant&category=integration)
 
 1. Öffne HACS und wähle im Menü oben rechts **Benutzerdefinierte Repositories**.
-2. Trage `https://github.com/DEIN-GITHUB-NAME/ratiofresh-homeassistant` ein und wähle den Typ **Integration**.
+2. Trage `https://github.com/micha3l41/ratiofresh-homeassistant` ein und wähle den Typ **Integration**.
 3. Suche nach **RATIOfresh 250** und lade die Integration herunter.
 4. Starte Home Assistant neu.
 
