@@ -20,7 +20,7 @@ int main(void)
 {
     uint32_t a, i; float mn, mx;
     memset(s_ee, 0xFF, sizeof s_ee); pT1 = 30; app_init(); run(1000);
-    printf("Werte %d, EEPROM %d Byte\n", V_COUNT, 2 * (3 + 2 * P_COUNT));
+    printf("Werte %d, EEPROM %d Byte\n", V_COUNT, 2 * (1 + 2 * P_COUNT) + 2);
     show("Erststart");
     CHECK(s_on1 + s_on2 == 0, "Pumpen laufen beim Start");
     CHECK(s_red && ctl.fault == F_NOCAL, "Kalibrierhinweis");
@@ -94,6 +94,37 @@ int main(void)
     a = s_eew; run(600000); CHECK(s_eew == a, "EEPROM-Dauerschreiben");
     /* Werkseinstellung -> Kalibrierung weg -> aus */
     cmd("SET def 1"); run(500); CHECK(!par[P_CALOK] && !par[P_MODE] && ctl.p1 == 0, "Werk"); cmd("SET csens 2"); cmd("SET cp1 200"); CHECK(!par[P_CALOK], "ein Punkt reicht nicht");
+    /* --- Pumpe 1 mit PWM-Eingang --- */
+    CHECK(pwm1 == 0 && !s_pwmon, "PWM ohne Auswahl aktiv"); calib(); CHECK(is_ok("SET p1m 2"), "p1m 2"); CHECK(!is_ok("SET p1m 4") && !is_ok("SET p2m 2"), "Grenze p1m/p2m");
+    cmd("SET run 1"); cmd("SET tp1 1"); run(300); CHECK(pwm1 == 40, "1 %%: %d", pwm1); cmd("SET tp1 100"); run(300); CHECK(pwm1 == 238, "100 %%: %d", pwm1);
+    a = s_on1; run(5000); CHECK(s_on1 == a && s_pwmon, "230-V-Ausgang muss aus bleiben"); run(26000); CHECK(pwm1 == 0, "30 s bei PWM"); cmd("SET run 0");
+    cmd("SET p2m 0"); pT1 = 30; pT3 = 65; CHECK(is_ok("SET mode 1"), "auto pwm"); a = s_on1;
+    { float f[] = {3, 8, 14, 20, 6}; int k; for (k = 0; k < 5; k++) { pFlow = f[k]; run(60000); mn = 99; mx = 0;
+        for (i = 0; i < 60000; i++) { run(1); if (pT1 < mn) mn = pT1; if (pT1 > mx) mx = pT1; }
+        printf("  PWM-Zapfung %4.1f l/min: WW %.1f..%.1f, P1 %d%%, Signal %.0f%%\n", f[k], mn, mx, ctl.p1, pwm1 / 2.5); CHECK(mn > 45 && mx < 49, "Regelguete PWM %.1f %.1f", mn, mx); } }
+    CHECK(s_on1 == a, "230-V-Ausgang");
+    s_broken = 1; run(300); CHECK(pwm1 == 0, "T1 defekt PWM"); s_broken = 0; run(1000); pT1 = 70; run(400); CHECK(pwm1 == 0 && ctl.fault == F_HOT, "zu heiss PWM"); pT1 = 40; run(5000);
+    CHECK(pwm1 > 0, "laeuft PWM"); for (i = 0; i < 700; i++) s_tick(); CHECK(pwm1 == 0, "Haenger PWM"); run(1000);
+    app_init(); run(500); CHECK(par[P_P1M] == 2 && par[P_CALOK], "PWM nach Neustart"); CHECK(is_ok("SET p1m 0"), "aus"); run(300); CHECK(pwm1 == 0 && !s_pwmon && ctl.p1 == 0, "PWM aus"); pFlow = 0; cmd("SET def 1"); run(300);
+    /* --- Pumpe 1 nur EIN/AUS --- */
+    { static uint32_t st, off; uint8_t o; int k, tank;
+    #define STARTS(ms) do { st = 0; o = s_o1; mx = 0; mn = 99; for (i = 0; i < (ms); i++) { run(1); if (s_o1 && !o) st++; o = s_o1; if (pT1 > mx) mx = pT1; if (pT1 < mn) mn = pT1; } } while (0)
+    calib(); CHECK(par[P_P1N] == 2, "Vorgabe p1n"); cmd("SET p1n 0"); pT1 = 30; pT2 = 30; run(1000); CHECK(!is_ok("SET p1m 4") && is_ok("SET p1m 3"), "p1m 3"); cmd("SET run 1"); cmd("SET tp1 1"); run(400); a = s_on1; run(5000); CHECK(s_on1 - a == 5000, "nicht durchgehend %lu", (unsigned long)(s_on1 - a)); cmd("SET run 0");
+    cmd("SET p2m 0"); CHECK(is_ok("SET mode 1"), "auto");
+    for (tank = 55; tank <= 70; tank += 5) for (k = 3; k <= 15; k += 6) { pT3 = (float)tank; pT1 = 30; pT4 = 30; pFlow = (float)k; off = 0; STARTS(300000); printf("  EIN/AUS Speicher %d, %2d l/min, 5 min: %lu Starts, WW max %.1f\n", tank, k, (unsigned long)st, mx); CHECK(st <= (tank <= 60 ? 1u : 3u) && mx < 61.5f, "Starts %lu", (unsigned long)st); pFlow = 0; run(3000); CHECK(!s_o1, "nach Zapfende aus"); run(200000); }
+    pT3 = 58; cmd("SET cmode 0"); cmd("SET p2m 1"); pT2 = 20; pT1 = 30; STARTS(86400000u / 4); printf("  EIN/AUS Zirkulation dauernd, 6 h: %lu Starts, T1 max %.1f\n", (unsigned long)st, mx); CHECK(st * 4 < 100, "zu viele Starts"); (void)off;
+    cmd("SET p2m 0"); run(1000); pT4 = 25; pT1 = 30; STARTS(3600000); CHECK(st == 0, "Standby bei EIN/AUS");
+    /* Nachlauf */
+    CHECK(is_ok("SET p1n 3") && !is_ok("SET p1n 11"), "p1n"); pT3 = 55; pT1 = 30; run(1000);
+    st = 0; o = s_o1; for (k = 0; k < 10; k++) { pFlow = 6; for (i = 0; i < 15000; i++) { run(1); if (s_o1 && !o) st++; o = s_o1; } pFlow = 0; for (i = 0; i < 60000; i++) { run(1); if (s_o1 && !o) st++; o = s_o1; } }
+    printf("  Nachlauf 3 min, 10 kurze Zapfungen je 1 min Abstand: %lu Start(s)\n", (unsigned long)st); CHECK(st == 1 && s_o1, "Nachlauf");
+    for (i = 0; i < 300000 && s_o1; i++) run(1);
+    printf("  Nachlauf endet %lu s nach Zapfende\n", (unsigned long)(i / 1000 + 60)); CHECK(i > 119000 && i < 125000, "Nachlaufzeit"); CHECK(ctl.p1 == 0 && ctl.state == ST_IDLE, "danach Ruhe");
+    pT3 = 64; pFlow = 6; run(20000); pFlow = 0; mx = 0; k = 0; for (i = 0; i < 240000; i++) { run(1); if (pT1 > mx) mx = pT1; if (ctl.fault == F_HOT) k = 1; }
+    printf("  Nachlauf bei Speicher 64: WW max %.1f, Fehler %d\n", mx, ctl.fault); CHECK(mx < 60.1f && !k, "Nachlauf loest Sperre aus");
+    app_init(); run(500); CHECK(par[P_P1N] == 3 && par[P_CALOK] && par[P_P1M] == 3, "p1n nach Neustart");
+    s_ee[238] = 0xFF; s_ee[239] = 0xFF; app_init(); run(500); CHECK(par[P_P1N] == 2 && par[P_CALOK] && par[P_P1M] == 3, "EEPROM von 0.2 bis 0.4"); pT1 = 30; cmd("SET p1n 0"); run(1000);
+    pFlow = 8; run(5000); CHECK(s_o1, "laeuft"); s_broken = 1; run(300); CHECK(!s_o1, "T1 defekt"); s_broken = 0; run(1000); for (i = 0; i < 700; i++) s_tick(); CHECK(!s_o1, "Haenger"); pFlow = 0; cmd("SET p2m 1"); cmd("SET def 1"); run(300); }
     /* --- Uhrenbaustein PCF8583 --- */
     memset(s_pcf + 16, 0x5A, 240);
     cmd("SET day 7"); cmd("SET time 1439"); CHECK(s_pcf[3] == 0x59 && s_pcf[4] == 0x23 && (s_pcf[6] >> 5) == 6, "Uhr stellen");

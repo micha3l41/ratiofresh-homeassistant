@@ -45,6 +45,7 @@ uint16_t hal_adc8(void)
 }
 uint8_t hal_keys(void) { return s_keys; }
 uint8_t hal_e(void) { return s_e; }
+uint8_t s_pwmon; void hal_pwm(uint8_t o) { s_pwmon = o; }
 void hal_k41(uint8_t o) { s_k41 = o; }
 void hal_led_red(uint8_t o) { s_red = o; }
 void hal_led3(uint8_t o) { s_l3 = o; }
@@ -69,7 +70,8 @@ void s_tick(void)
     r = io_tick_1ms(s_e); s_o1 = r & 1; s_o2 = (r >> 1) & 1; s_on1 += s_o1; s_on2 += s_o2;
     avg1 += ((float)s_o1 * 100 - avg1) / 400; avg2 += ((float)s_o2 * 100 - avg2) / 400;
     if (s_ms % 10 == 0) {       /* Modell: Primaerstrom ~ Leistung, Waermetauscher mit Traegheit */
-        float q1 = avg1 * 0.30f, circ = avg2 * 0.03f, q = pFlow + circ;            /* l/min */
+        float pw = !s_pwmon || pwm1 < 30 ? 0 : pwm1 > 237 ? 100 : pwm1 < 38 ? 8 : (pwm1 - 38) * .46f + 8;
+        float q1 = (avg1 + pw) * 0.30f, circ = avg2 * 0.03f, q = pFlow + circ;            /* l/min */
         float tin = pFlow > 0 ? (pFlow * pCold + circ * pT2) / (q + .001f) : pT2, tgt, a;
         pT4 += (q1 > 0.3f ? (pT3 - pT4) * 0.01f : (25 - pT4) * 0.00002f);
         if (q > 0.2f) {

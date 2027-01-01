@@ -1,8 +1,8 @@
 # Ratiofresh 250: neue Firmware für den PIC18F4520
 
-Version 0.2, Entwurf. Platine novatec MDSL0729 V2.0.
+Version 0.5, Entwurf. Platine novatec MDSL0729 V2.0.
 
-**Stand der Prüfung:** 86 Prüfungen der Regelung, Bedienung und Schutzfunktionen laufen in einer PC-Simulation fehlerfrei. Zusätzlich lief die fertige HEX-Datei im PIC-Simulator gpsim: Display, Tasten, serieller Empfang und Ausgabe, Analogeingang, Kalibrierung, Durchfluss, Lesen und Stellen des Uhrenbausteins (mit einem Speicherbaustein an derselben Adresse), Pumpentakt und Übertemperatur-Abschaltung arbeiten dort richtig. **Nicht** geprüft ist das Programm auf der echten Platine, ebenso der echte PCF8583. Die Pinbelegung stammt aus Fotos und Messungen.
+**Stand der Prüfung:** 155 Prüfungen der Regelung, Bedienung und Schutzfunktionen laufen in einer PC-Simulation fehlerfrei. Zusätzlich lief die fertige HEX-Datei im PIC-Simulator gpsim: Display, Tasten, serieller Empfang und Ausgabe, Analogeingang, Kalibrierung, Durchfluss, Lesen und Stellen des Uhrenbausteins (mit einem Speicherbaustein an derselben Adresse), Pumpentakt und Übertemperatur-Abschaltung arbeiten dort richtig. **Nicht** geprüft ist das Programm auf der echten Platine, ebenso der echte PCF8583. Die Pinbelegung stammt aus Fotos und Messungen.
 
 ## Sicherheit
 
@@ -17,7 +17,7 @@ Im Ordner `hex` liegen zwei fertige Dateien. Die Datei muss zum Chip passen:
 
 | Chip | Datei | Programmspeicher |
 |---|---|---|
-| PIC18F4520-I/P | `ratiofresh-PIC18F4520.hex` | 32 KB, rund 1 KB frei |
+| PIC18F4520-I/P | `ratiofresh-PIC18F4520.hex` | 32 KB, 154 Byte frei (voll) |
 | PIC18F4620-I/P (gleiche Pins) | `ratiofresh-PIC18F4620.hex` | 64 KB, rund die Hälfte frei |
 
 Schritt für Schritt mit dem PICkit 4: [FLASHEN.md](FLASHEN.md)
@@ -51,6 +51,18 @@ Die Konfigurationsbits stehen in der HEX-Datei. Selbst übersetzen: `make SDCC=/
 | Mitte | hinein, ändern, speichern | zurück, verwerfen |
 
 Ohne Eingabe geht es nach 2 Minuten zurück zur Anzeige. Uhrzeit und Wochentag einmal stellen. Die Uhr (PCF8583 unter dem PIC) läuft bei Stromausfall nur mit gutem Pufferakku weiter. Ohne ihn zeigt die Uhrseite nach einem Stromausfall `?`, dann neu stellen.
+
+## Pumpe 1: getaktet, PWM oder nur EIN/AUS
+
+`Pumpe 1 WW` kennt vier Stellungen: AUS, AUTO (Pakettakt über den 230-V-Ausgang, nur für Pumpen ohne Elektronik) und PWM (Signal an Pin 17 für Pumpen mit PWM-Eingang, Solarprofil). Anschluss: [PWM-PUMPE.md](PWM-PUMPE.md)
+
+**EIN/AUS** (`SET p1m 3`) ist für Pumpen mit eigener Elektronik ohne PWM-Eingang, zum Beispiel Wilo Yonos PICO plus. Der 230-V-Ausgang wird nie getaktet, nur ein- und ausgeschaltet:
+
+- Pumpe ein bei Zapfung. Nach dem Zapfende läuft sie noch „P1 Nachlauf“ weiter (Warmwasser-Menü, 0 bis 10 min, Vorgabe 2, `SET p1n 2`), die Anzeige zeigt dann STANDBY. Jede neue Zapfung startet die Zeit neu. Der Nachlauf endet früher, wenn T1 bis auf 3 K an die WW Abschaltung kommt. **Die Warmwassertemperatur wird nicht geregelt**, sie folgt dem Speicher. Ein thermostatischer Mischer im Warmwasser-Ausgang ist zwingend.
+- Über der WW Abschaltung geht die Pumpe aus und frühestens nach 3 Minuten wieder an. So lange wird das Wasser kühler. Abhilfe: Speicher kühler oder kleinere Stufe an der Pumpe.
+- Zirkulation: beide Pumpen laufen, bis der Rücklauf-Sollwert erreicht ist. Start frühestens 30 Minuten nach dem letzten Lauf von Pumpe 1. P1 Minimum, Zirk. Vorlauf und Adaption haben keine Wirkung.
+- Kein Standby-Betrieb. Desinfektion in dieser Stellung nicht verwenden.
+- Wilo lässt höchstens 100 Schaltungen in 24 Stunden zu. Jede Zapfung zählt, die Firmware begrenzt die Zahl der Zapfungen nicht.
 
 ## Testmodus und Simulation
 
@@ -87,6 +99,7 @@ Fehler `err`: 0 ok, 1 nicht kalibriert, 2 Fühler T1, 3 Fühler T2, 4 Warmwasser
 - Warmwasser über Abschaltwert (Vorgabe 60 °C): Pumpe 1 aus, frei erst 5 K darunter. Nur in der Desinfektion liegt die Grenze höher.
 - Mehr als 5 K über Sollwert: Pumpe 1 sofort aus.
 - Hängt das Programm 0,5 s, schaltet der Interrupt beide Pumpen aus, nach 1 s startet der Watchdog neu.
+- Einstellungen und Kalibrierung aus Version 0.2 bis 0.4 bleiben beim Update gültig, wenn das EEPROM beim Brennen erhalten wird.
 - Einstellungen liegen doppelt mit Prüfsumme im internen EEPROM. Das alte EEPROM 24LC256 und der freie Speicher im Uhrenbaustein werden nicht angefasst.
 - Takt ist der vorhandene 8-MHz-Resonator. Schwingt er nicht, startet das Programm nicht und die Pumpen bleiben aus.
 

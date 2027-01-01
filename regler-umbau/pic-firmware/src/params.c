@@ -2,12 +2,13 @@
 const vdesc_t vdesc[V_COUNT] = {
 /* key      Text (max 16)        min   max   Vorgabe  Art */
 {"mode",   "Betriebsart",        0,    1,    0, K_OFFAUTO},
-{"p1m",    "Pumpe 1 WW",         0,    1,    1, K_OFFAUTO},
+{"p1m",    "Pumpe 1 WW",         0,    3,    1, K_OFFAUTO},
 {"ww",     "Warmwasser Soll",   25,   60,   47, K_C},
 {"zvl",    "Zirk. Vorlauf",     25,   60,   40, K_C},
 {"sby",    "Standby",           10,   60,   42, K_C},
 {"p1min",  "P1 Minimum",        10,   70,   10, K_PC},
 {"maxl",   "Max. Zapfung",      10,   80,   20, K_L},
+{"p1n",    "P1 Nachlauf",        0,   10,    2, K_MIN},
 {"p2m",    "Pumpe 2 Zirk.",      0,    1,    1, K_OFFAUTO},
 {"cmode",  "Zirk. Modus",        0,    1,    0, K_DZ},
 {"rlmax",  "Ruecklauf max",      5,   60,   35, K_C},
@@ -89,8 +90,11 @@ static uint8_t def_flag, cal_have;
 
 /* EEPROM: zwei gleiche Bloecke, je Kennung + Werte + Pruefsumme */
 #define MAGIC 0xA2u
-#define BLK   (1u + 2u * P_COUNT + 2u)      /* 2 x BLK muss <= 256 sein */
-typedef char ee_passt[(2u * BLK <= 256u) ? 1 : -1];
+/* p1n kam spaeter dazu und liegt hinter den Bloecken (Wert + Kehrwert), damit
+   Einstellungen und Kalibrierung aelterer Versionen gueltig bleiben */
+#define BLK   (1u + 2u * (P_COUNT - 1u) + 2u)
+#define EXT   ((uint8_t)(2u * BLK))
+typedef char ee_passt[(2u * BLK + 2u <= 256u) ? 1 : -1];
 
 static uint8_t ea, s1, s2;
 static void sum(uint8_t d) { s1 += d; s2 += s1; }       /* Fletcher-Pruefsumme */
@@ -102,6 +106,7 @@ static uint8_t blk_read(uint8_t base)
     ea = base; s1 = 0; s2 = 1;
     if (eg() != MAGIC) return 0;
     for (i = 0; i < P_COUNT; i++) {
+        if (i == P_P1N) continue;
         lo = eg();
         par[i] = (int16_t)(((uint16_t)eg() << 8) | lo);
         if (par[i] < vdesc[i].mn || par[i] > vdesc[i].mx) return 0;
@@ -114,10 +119,10 @@ static void blk_write(uint8_t base)
     uint8_t i;
     ea = base; s1 = 0; s2 = 1;
     ep(MAGIC);
-    for (i = 0; i < P_COUNT; i++) { ep((uint8_t)((uint16_t)par[i] & 0xFFu)); ep((uint8_t)((uint16_t)par[i] >> 8)); }
+    for (i = 0; i < P_COUNT; i++) if (i != P_P1N) { ep((uint8_t)((uint16_t)par[i] & 0xFFu)); ep((uint8_t)((uint16_t)par[i] >> 8)); }
     hal_ee_write(ea++, s1); hal_ee_write(ea, s2);
 }
-static void par_save(void) { blk_write(0); blk_write((uint8_t)BLK); }
+static void par_save(void) { uint8_t i; blk_write(0); blk_write((uint8_t)BLK); i = (uint8_t)par[P_P1N]; hal_ee_write(EXT, i); hal_ee_write(EXT + 1u, (uint8_t)~i); }
 void par_defaults(void)
 {
     uint8_t i;
@@ -127,7 +132,9 @@ void par_defaults(void)
 }
 void par_load(void)
 {
+    uint8_t n = hal_ee_read(EXT);
     def_flag = 0;
+    par[P_P1N] = (n <= 10u && (uint8_t)~hal_ee_read(EXT + 1u) == n) ? n : 2;
     if (blk_read(0)) return;
     if (blk_read((uint8_t)BLK)) { blk_write(0); return; }
     par_defaults(); def_flag = 1;
