@@ -8,6 +8,8 @@ int16_t  rt[V_COUNT - P_COUNT];
 
 static int16_t  integ;              /* Integralanteil in 0,01 %, relativ */
 static uint16_t idle_s10, tap_s10, follow_s, stby_t, hot_lock, cold_s10, test_s10, act_s;
+static uint16_t run_on;              /* Nachlauf nach der Zapfung (0,1 s) */
+static uint16_t off_t;               /* Pumpe 1 steht seit (0,1 s), hoechstens 30 min */
 static uint8_t  stby_on, circ_on, dis_on, dis_armed;
 static uint16_t dis_total;
 static uint8_t  dis_add, dis_div;     /* Zuschlag auf T1, damit der Ruecklauf warm genug wird */
@@ -33,12 +35,13 @@ void ctl_reset(void)
     uint8_t i;
     for (i = 1; i <= 4u; i++) T[i] = BAD_T;
     flow = 0; integ = 0; tap_s10 = 0; idle_s10 = 0; follow_s = 0; stby_on = 0; stby_t = 0;
-    circ_on = 0; dis_on = 0; dis_armed = 0; hot_lock = 0; cold_s10 = 0; test_s10 = 0;
+    run_on = 0; circ_on = 0; dis_on = 0; dis_armed = 0; hot_lock = 0; cold_s10 = 0; test_s10 = 0;
 }
 void ctl_init(void)
 {
     uint8_t i;
     for (i = 0; i < (uint8_t)(V_COUNT - P_COUNT); i++) rt[i] = vdesc[P_COUNT + i].df;
+    off_t = 18000;
     ctl.state = ST_OFF; ctl.run = RUN_NORMAL; ctl.clock_ok = 0; ctl.dis_bad = 0; act_s = 0;
     ctl_reset();
 }
@@ -59,6 +62,7 @@ static uint8_t regulate(int16_t set, int16_t ff10)
 {
     int16_t e = (int16_t)(set - T[1]), u, lo = par[P_P1MIN], rel;
     ctl.set = set;
+    if (par[P_P1M] == 3) return 100;        /* Pumpe mit eigener Elektronik: nur schalten */
     if (e > 600) e = 600;
     if (T[4] != BAD_T && par[P_PRIMF]) {    /* heisser Vorlauf braucht weniger */
         int16_t c = (int16_t)(1000 + muldiv(par[P_PRIMF], (int16_t)(600 - T[4]), 100));
@@ -150,12 +154,12 @@ static void automatic(void)
             want = (uint8_t)(par[P_P2M] && T[2] != BAD_T && idle_s10 > 100u
                    && (par[P_CMODE] == 0 || in_slot() || follow_s));
             if (!want || T[2] > p10(P_RLMAX)) { if (circ_on) integ = 0; circ_on = 0; }
-            else if (T[2] < p10(P_RLMAX) - 20) { if (!circ_on) integ = 0; circ_on = 1; }
+            else if (T[2] < p10(P_RLMAX) - 20 && (circ_on || par[P_P1M] != 3 || off_t >= 18000u)) { if (!circ_on) integ = 0; circ_on = 1; }
             if (circ_on) {
                 ctl.state = ST_CIRC; stby_on = 0;
                 ctl.p2 = circ_power();
                 ctl.p1 = regulate(p10(P_ZVL), p10(P_A1));
-            } else if (T[4] != BAD_T && T[3] != BAD_T && T[3] >= (par[P_SBY] + 5) * 10 && T[1] < p10(P_WW)) {
+            } else if (par[P_P1M] != 3 && T[4] != BAD_T && T[3] != BAD_T && T[3] >= (par[P_SBY] + 5) * 10 && T[1] < p10(P_WW)) {
                 /* --- Standby: Vorlauf warm halten, hoechstens 60 s, dann 2 min Pause --- */
                 if (stby_t) stby_t--;
                 if (!stby_on && T[4] < (par[P_SBY] - 1) * 10 && stby_t == 0u) { stby_on = 1; stby_t = 600; }
@@ -164,12 +168,19 @@ static void automatic(void)
             } else stby_on = 0;
         }
     }
+    /* --- EIN/AUS: nach der Zapfung weiterlaufen; 3 K vor der Abschaltung beenden,
+       damit die naechste Zapfung nicht in die Sperre laeuft --- */
+    if (tap) run_on = (uint16_t)par[P_P1N] * 600u;
+    else if (T[1] > lim - 30 || par[P_P1M] != 3) run_on = 0;
+    else if (run_on) { run_on--; if (!ctl.p1) { ctl.p1 = 100; ctl.state = ST_STBY; } }
     /* --- Schutz --- */
     if (T[1] > lim) hot_lock = 1;
-    if (T[1] < lim - 50) hot_lock = 0;
+    /* EIN/AUS: Wilo erlaubt 20 Starts je Stunde und 100 am Tag */
+    if (T[1] < lim - 50 && (par[P_P1M] != 3 || off_t >= 1800u)) hot_lock = 0;
     if (hot_lock) { ctl.p1 = 0; ctl.fault = F_HOT; integ = 0; }
     if (!par[P_P1M]) ctl.p1 = 0;
     if (!par[P_P2M]) ctl.p2 = 0;
+    if (ctl.p1) off_t = 0; else if (off_t < 18000u) off_t++;
     if (ctl.fault == F_NONE && cold_s10 >= 600u) ctl.fault = F_COLD;
     if (ctl.fault == F_NONE && ctl.dis_bad) ctl.fault = F_DIS;
 }

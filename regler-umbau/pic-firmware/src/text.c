@@ -36,7 +36,7 @@ uint8_t fmt_val(char *b, uint8_t k, int16_t v)
         return 5;
     }
     if (k >= K_OFFAUTO && k < K_RO) {
-        if (v > 1) return cpy(b, k == K_RUN ? "Simulation" : "EIN");
+        if (v > 1) return cpy(b, k == K_RUN ? "Simulation" : k == K_OFFAUTO ? (v > 2 ? "EIN/AUS" : "PWM") : "EIN");
         return cpy(b, v ? one_[k] : unit[k]);
     }
     n = (k == K_C10 || k == K_L10) ? fmt_t10(b, v) : fmt_int(b, v);

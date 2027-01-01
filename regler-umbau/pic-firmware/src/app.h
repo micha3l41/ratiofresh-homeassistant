@@ -2,13 +2,13 @@
 #define APP_H
 #include <stdint.h>
 #include "hal.h"
-#define FW_VERSION "0.2"
+#define FW_VERSION "0.5"
 #define BAD_T ((int16_t)-9999)
 
 /* ---- Werte: 0..P_COUNT-1 im EEPROM, danach nur im RAM ---- */
 enum {
     /* Warmwasser */
-    P_MODE, P_P1M, P_WW, P_ZVL, P_SBY, P_P1MIN, P_MAXL,
+    P_MODE, P_P1M, P_WW, P_ZVL, P_SBY, P_P1MIN, P_MAXL, P_P1N,
     /* Zirkulation */
     P_P2M, P_CMODE, P_RLMAX, P_GAP, P_FOLLOW, P_P2MIN,
     P_W1A, P_W1B, P_W2A, P_W2B, P_W3A, P_W3B,

@@ -4,7 +4,7 @@ Unterlagen zum Ersatz der Originalsoftware auf der Reglerplatine novatec MDSL072
 
 | Ordner | Inhalt | Stand |
 |---|---|---|
-| [pic-firmware](pic-firmware/README.md) | Neue Firmware für den vorhandenen PIC-Sockel, fertige HEX-Dateien, Quellcode, Simulation, [Brennanleitung](pic-firmware/FLASHEN.md) | **bevorzugt**, Entwurf 0.2, auf der echten Platine noch nicht getestet |
+| [pic-firmware](pic-firmware/README.md) | Neue Firmware für den vorhandenen PIC-Sockel, fertige HEX-Dateien, Quellcode, Simulation, [Brennanleitung](pic-firmware/FLASHEN.md), [PWM-Pumpe](pic-firmware/PWM-PUMPE.md) | **bevorzugt**, Entwurf 0.5, auf der echten Platine noch nicht getestet |
 | [esp32-adapter](esp32-adapter/README.md) | Schaltplan und Lochrasterpläne, um den PIC durch einen ESP32-S3 zu ersetzen | Alternative, nicht aufgebaut |
 
 > [!WARNING]

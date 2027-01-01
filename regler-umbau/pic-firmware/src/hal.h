@@ -28,4 +28,7 @@ void     hal_ee_write(uint8_t a, uint8_t v);
 /* wird von der HAL jede Millisekunde im Interrupt aufgerufen (io.c).
    Rueckgabe: Bit0 = Pumpe 1 ein, Bit1 = Pumpe 2 ein                      */
 uint8_t  io_tick_1ms(uint8_t e);
+/* PWM-Signal fuer Pumpe 1 mit Elektronik, Pin 17 (RC2), 2 kHz, 0..250 = 0..100 % */
+extern volatile uint8_t pwm1;
+void     hal_pwm(uint8_t on);      /* 0 = Pin hochohmig                   */
 #endif

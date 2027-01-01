@@ -56,3 +56,7 @@ Gleiche Verdrahtung, Device `PIC18F4520`, **keine** HEX-Datei laden. Nur **Read*
 ## Danach
 
 Weiter mit „Vor dem Chipwechsel vom Original notieren“ und „Inbetriebnahme“ in der [README](README.md).
+
+## Update einer älteren Version (0.2 bis 0.4)
+
+Vor dem Programmieren in der IPE „Preserve EEPROM“ einschalten (Advanced Mode). Dann bleiben Kalibrierung und Einstellungen erhalten. Ohne diese Option ist neu zu kalibrieren, und „Pumpe 1 WW“ steht wieder auf AUTO (getaktet). Bei einer Pumpe mit eigener Elektronik vor dem Anstecken auf EIN/AUS stellen.

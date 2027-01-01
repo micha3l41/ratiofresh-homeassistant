@@ -10,7 +10,7 @@ static int16_t edit;
 static const char * const gname[GROUPS] = {"Warmwasser", "Zirkulation", "Desinfektion", "Uhrzeit",
     "Test/Simulation", "Kalibrierung", "Service", "Adaption", "Werkseinstell."};
 static const uint8_t gfirst[GROUPS] = {P_MODE, P_P2M, P_DMODE, R_DAY, R_RUN, R_CSENS, P_LIM, P_A1, R_DEF};
-static const uint8_t glast[GROUPS]  = {P_MAXL, P_E3B, P_DRISE, R_TIME, R_SFL, R_CP2, P_OF4, P_A10, R_DEF};
+static const uint8_t glast[GROUPS]  = {P_P1N, P_E3B, P_DRISE, R_TIME, R_SFL, R_CP2, P_OF4, P_A10, R_DEF};
 
 static void line(uint8_t r, const char *s)
 {

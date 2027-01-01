@@ -36,6 +36,7 @@ static void wait_ms(uint8_t n) { uint8_t i; while (n--) for (i = 0; i < 5u; i++)
  *  8-10 RE0-2 CD4051 C B A         34-37 RB1-RB4  LCD D4-D7
  *  15/16 RC0/1 Quarz, unbenutzt    38    RB5      LCD E
  *  19   RD0   Pumpe 2 Zirkulation  39    RB6      LCD R/W (immer 0)
+ *  17   RC2   PWM Pumpe 1 (nur bei p1m = PWM)
  *  20   RD1   gruene LED 3         40    RB7      LCD RS
  *  21/22 RD2/3 Klemmen E1 E2       23/24 RC4/5    I2C SCL / SDA (PCF8583) */
 
@@ -54,6 +55,7 @@ ISR_HEAD
         p = io_tick_1ms((uint8_t)((PORTD >> 2) & 3u));
         if (p & 1u) LATDbits.LATD4 = 1; else LATDbits.LATD4 = 0;
         if (p & 2u) LATDbits.LATD0 = 1; else LATDbits.LATD0 = 0;
+        CCPR1L = pwm1;
     }
     if (PIR1bits.RCIF) {
         uint8_t n = (uint8_t)((rxh + 1u) & (RXN - 1u));
@@ -82,6 +84,7 @@ void hal_init(void)
     SPBRGH = (uint8_t)(416u >> 8); SPBRG = (uint8_t)(416u & 0xFFu); /* 19200 */
     BAUDCON = 0x08; TXSTA = 0x24; RCSTA = 0x90;
     PR2 = 249; T2CON = 0x0E;    /* 32 MHz/4 /16 /250 /2 = 1 kHz */
+    CCPR1L = 0; CCP1CON = 0x0C;  /* PWM mit demselben Zaehler: 2 kHz */
     { uint8_t i; for (i = 0; i < 9u; i++) i_bit(1); i_stop(); }   /* I2C freitakten */
     RCONbits.IPEN = 0;
     PIR1 = 0; PIE1bits.TMR2IE = 1; PIE1bits.RCIE = 1;
@@ -153,6 +156,7 @@ uint16_t hal_adc8(void)
 }
 uint8_t hal_keys(void)      { return (uint8_t)((uint8_t)(~PORTD) >> 5); }
 uint8_t hal_e(void)         { return (uint8_t)((PORTD >> 2) & 3u); }
+void hal_pwm(uint8_t on)    { if (on) TRISCbits.TRISC2 = 0; else TRISCbits.TRISC2 = 1; }
 void hal_k41(uint8_t on)    { if (on) LATAbits.LATA5 = 1; else LATAbits.LATA5 = 0; }
 void hal_led_red(uint8_t on){ if (on) LATAbits.LATA2 = 1; else LATAbits.LATA2 = 0; }
 void hal_led3(uint8_t on)   { if (on) LATDbits.LATD1 = 1; else LATDbits.LATD1 = 0; }

@@ -10,6 +10,7 @@ static volatile uint16_t pm_req[2];          /* ms Einschaltzeit je Intervall, A
 static uint16_t pm_acc[2], pm_on[2];
 static uint16_t pm_cnt;
 static volatile uint16_t p_int = 200;
+volatile uint8_t pwm1;
 static volatile uint8_t  alive;             /* Hauptschleife lebt (x 10 ms) */
 static volatile uint16_t e_age[2], e_per[2], e_cnt[2];
 static volatile uint8_t  e_db[2], e_st[2];
@@ -38,7 +39,7 @@ uint8_t io_tick_1ms(uint8_t e)
             }
         } else e_db[i] = 0;
     }
-    if (++d10 >= 10u) { d10 = 0; if (alive) alive--; }
+    if (++d10 >= 10u) { d10 = 0; if (alive) alive--; else pwm1 = 0; }
     if (pm_cnt == 0u) { pump_plan(0); pump_plan(1); }
     if (pm_req[0] && pm_cnt < pm_on[0]) r |= 1u;        /* Aus wirkt sofort */
     if (pm_req[1] && pm_cnt < pm_on[1]) r |= 2u;
@@ -50,6 +51,13 @@ void io_alive(void) { alive = 50; }
 void io_pumps(uint8_t p1, uint8_t p2, uint16_t interval)
 {
     uint16_t a, b;
+    uint8_t w = (uint8_t)(par[P_P1M] == 2), d = 0;
+    /* Profil "Solar": unter 5 % steht die Pumpe, bis 15 % = kleinste, ab 95 % = volle Drehzahl.
+       Leistung 10..100 % wird zu 16..95 % Signal, unter 10 % wird 10 % genommen.
+       Der 230-V-Ausgang Pumpe 1 bleibt dabei aus. */
+    if (w) { if (p1) { if (p1 < 10u) p1 = 10; d = (uint8_t)(18u + 2u * p1 + p1 / 5u); } p1 = 0; }
+    if (p1 && par[P_P1M] == 3) p1 = 100;    /* nie takten */
+    pwm1 = d; hal_pwm(w);
     interval = (uint16_t)((interval / 20u) * 20u);
     a = (uint16_t)muldiv((int16_t)interval, p1, 100);
     b = (uint16_t)muldiv((int16_t)interval, p2, 100);
