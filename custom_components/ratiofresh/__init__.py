@@ -7,7 +7,14 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import RatiofreshConfigEntry, RatiofreshCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RatiofreshConfigEntry) -> bool:

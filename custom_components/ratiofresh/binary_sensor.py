@@ -10,12 +10,13 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import RatiofreshConfigEntry
-from .entity import RatiofreshEntity
-from .parser import Reading
+from .entity import RatiofreshEntity, async_add_for_firmware
+from .parser import FIRMWARE_NEW, Reading
 
 PARALLEL_UPDATES = 0
 
@@ -24,7 +25,8 @@ PARALLEL_UPDATES = 0
 class RatiofreshBinaryDescription(BinarySensorEntityDescription):
     """Beschreibt einen Binärsensor."""
 
-    value_fn: Callable[[Reading], bool]
+    value_fn: Callable[[Reading], bool | None]
+    firmware: str | None = None
 
 
 BINARY_SENSORS = (
@@ -46,6 +48,21 @@ BINARY_SENSORS = (
         device_class=BinarySensorDeviceClass.RUNNING,
         value_fn=lambda reading: reading.pump_circulation > 0,
     ),
+    RatiofreshBinaryDescription(
+        key="fault",
+        translation_key="fault",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        firmware=FIRMWARE_NEW,
+        value_fn=lambda reading: reading.fault != "none",
+    ),
+    RatiofreshBinaryDescription(
+        key="relay_k41",
+        translation_key="relay_k41",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        firmware=FIRMWARE_NEW,
+        value_fn=lambda reading: reading.relay,
+    ),
 )
 
 
@@ -55,9 +72,8 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Legt die Binärsensoren an."""
-    async_add_entities(
-        RatiofreshBinarySensor(entry.runtime_data, description)
-        for description in BINARY_SENSORS
+    async_add_for_firmware(
+        entry.runtime_data, async_add_entities, RatiofreshBinarySensor, BINARY_SENSORS
     )
 
 

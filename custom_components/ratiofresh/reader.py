@@ -1,16 +1,22 @@
-"""Liest die serielle Schnittstelle in einem eigenen Thread. Es wird nie gesendet."""
+"""Bedient die serielle Schnittstelle in einem eigenen Thread.
+
+Gesendet wird nur, was der Koordinator über send() übergibt. Er tut das erst, wenn sich
+die neue Firmware gemeldet hat. An den Originalregler geht nie etwas.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import queue
 import re
 import threading
 import time
 
 import serial
 
-from .parser import ParseError, Reading, parse_line
+from .const import FIRMWARE_AUTO
+from .parser import Message, ParseError, Reading, checksum, parse_message
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,17 +48,29 @@ class LineBuffer:
         return [text for line in lines if (text := line.decode("ascii", "replace").strip())]
 
 
-def probe(port: str, baudrate: int, timeout: float) -> Reading | None:
-    """Wartet auf eine gültige Zeile. None, wenn in der Zeit keine kam."""
+def accepted(message: Message, firmware: str) -> bool:
+    """Passt die Zeile zur eingestellten Firmware?"""
+    return (
+        firmware == FIRMWARE_AUTO
+        or not isinstance(message, Reading)
+        or message.firmware == firmware
+    )
+
+
+def probe(port: str, baudrate: int, timeout: float, firmware: str) -> Reading | None:
+    """Wartet auf eine gültige Datenzeile. None, wenn in der Zeit keine kam."""
     buffer = LineBuffer()
     deadline = time.monotonic() + timeout
     with open_port(port, baudrate) as connection:
         while time.monotonic() < deadline:
             for line in buffer.feed(connection.read(max(1, connection.in_waiting))):
                 try:
-                    return parse_line(line)
+                    message = parse_message(line)
                 except ParseError as err:
                     _LOGGER.debug("%s", err)
+                    continue
+                if isinstance(message, Reading) and accepted(message, firmware):
+                    return message
     return None
 
 
@@ -63,12 +81,15 @@ class RatiofreshReader:
         self,
         port: str,
         baudrate: int,
-        on_reading: Callable[[Reading], None],
+        firmware: str,
+        on_message: Callable[[Message], None],
         on_error: Callable[[Exception], None],
     ) -> None:
         self._port = port
         self._baudrate = baudrate
-        self._on_reading = on_reading
+        self._firmware = firmware
+        self._on_message = on_message
+        self._outbox: queue.SimpleQueue[str] = queue.SimpleQueue()
         self._on_error = on_error
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="ratiofresh", daemon=True)
@@ -82,6 +103,26 @@ class RatiofreshReader:
         self._stop.set()
         if self._thread.is_alive():
             self._thread.join(timeout=5)
+
+    def send(self, command: str) -> None:
+        """Reiht einen Befehl ein. Er geht spätestens nach 0,5 s hinaus."""
+        self._outbox.put(command)
+
+    def discard(self) -> None:
+        """Verwirft noch nicht gesendete Befehle."""
+        try:
+            while True:
+                self._outbox.get_nowait()
+        except queue.Empty:
+            pass
+
+    def _write(self, connection: serial.SerialBase) -> None:
+        try:
+            command = self._outbox.get_nowait()
+        except queue.Empty:
+            return
+        _LOGGER.debug("Gesendet: %s", command)
+        connection.write(f"{command}*{checksum(command)}\r".encode("ascii"))
 
     def _run(self) -> None:
         while not self._stop.is_set():
@@ -97,12 +138,15 @@ class RatiofreshReader:
 
     def _read(self, connection: serial.SerialBase) -> None:
         buffer = LineBuffer()
+        self.discard()
         while not self._stop.is_set():
+            self._write(connection)
             for line in buffer.feed(connection.read(max(1, connection.in_waiting))):
                 try:
-                    reading = parse_line(line)
+                    message = parse_message(line)
                 except ParseError as err:
                     _LOGGER.debug("%s", err)
                     continue
-                _LOGGER.debug("Empfangen: %s", reading.raw)
-                self._on_reading(reading)
+                _LOGGER.debug("Empfangen: %s", line)
+                if accepted(message, self._firmware):
+                    self._on_message(message)

@@ -6,11 +6,13 @@
         "description": "Select the port the RATIOfresh is connected to. The check waits up to 20 seconds for a data line.",
         "data": {
           "port": "Serial port",
-          "baudrate": "Baud rate"
+          "baudrate": "Baud rate",
+          "firmware": "Controller firmware"
         },
         "data_description": {
           "port": "Device path or network address, for example socket://192.168.1.50:8899",
-          "baudrate": "Usually 19200, 9600 on older controllers"
+          "baudrate": "Usually 19200, 9600 on older controllers",
+          "firmware": "Automatic also detects a later swap of the PIC"
         }
       },
       "reconfigure": {
@@ -18,11 +20,13 @@
         "description": "Select the port the RATIOfresh is connected to. The check waits up to 20 seconds for a data line.",
         "data": {
           "port": "Serial port",
-          "baudrate": "Baud rate"
+          "baudrate": "Baud rate",
+          "firmware": "Controller firmware"
         },
         "data_description": {
           "port": "Device path or network address, for example socket://192.168.1.50:8899",
-          "baudrate": "Usually 19200, 9600 on older controllers"
+          "baudrate": "Usually 19200, 9600 on older controllers",
+          "firmware": "Automatic also detects a later swap of the PIC"
         }
       }
     },
@@ -45,6 +49,12 @@
       },
       "pump_circulation_running": {
         "name": "Circulation pump"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "relay_k41": {
+        "name": "Relay K41"
       }
     },
     "sensor": {
@@ -92,7 +102,126 @@
       },
       "unknown_field": {
         "name": "Unknown field {field}"
+      },
+      "firmware": {
+        "name": "Controller firmware",
+        "state": {
+          "original": "Original",
+          "new": "New PIC firmware"
+        }
+      },
+      "state": {
+        "name": "State",
+        "state": {
+          "off": "Off",
+          "ready": "Ready",
+          "tapping": "Tapping",
+          "standby": "Standby or overrun",
+          "circulation": "Circulation",
+          "disinfection": "Disinfection",
+          "test": "Test"
+        }
+      },
+      "fault": {
+        "name": "Fault cause",
+        "state": {
+          "none": "None",
+          "not_calibrated": "Not calibrated",
+          "sensor_t1": "Sensor T1",
+          "sensor_t2": "Sensor T2",
+          "too_hot": "Hot water too hot",
+          "buffer_cold": "Buffer too cold",
+          "disinfection": "Disinfection"
+        }
+      },
+      "operation": {
+        "name": "Controller operation",
+        "state": {
+          "normal": "Normal",
+          "test": "Test",
+          "simulation": "Simulation"
+        }
+      },
+      "pump_hot_water_mode": {
+        "name": "Hot water pump control",
+        "state": {
+          "off": "Off",
+          "auto": "Automatic (pulsed)",
+          "pwm": "PWM",
+          "on_off": "On/off"
+        }
+      },
+      "hot_water_limit": {
+        "name": "Hot water cut-off"
       }
+    },
+    "number": {
+      "hot_water_target": {
+        "name": "Hot water target"
+      },
+      "standby_target": {
+        "name": "Standby target"
+      },
+      "circulation_flow_target": {
+        "name": "Circulation flow target"
+      },
+      "circulation_return_max": {
+        "name": "Circulation return maximum"
+      },
+      "pump_overrun": {
+        "name": "Hot water pump overrun"
+      }
+    },
+    "switch": {
+      "automatic": {
+        "name": "Automatic mode"
+      },
+      "circulation_enabled": {
+        "name": "Circulation enabled"
+      }
+    },
+    "select": {
+      "circulation_mode": {
+        "name": "Circulation mode",
+        "state": {
+          "permanent": "Permanent",
+          "schedule": "Schedule"
+        }
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Set controller clock"
+      }
+    }
+  },
+  "selector": {
+    "firmware": {
+      "options": {
+        "auto": "Detect automatically",
+        "original": "Original (Wagner)",
+        "new": "New PIC firmware"
+      }
+    }
+  },
+  "exceptions": {
+    "not_available": {
+      "message": "The controller with the new PIC firmware is not reachable."
+    },
+    "no_reply": {
+      "message": "The controller did not reply. Is the transmit line to the controller (RX) connected?"
+    },
+    "out_of_range": {
+      "message": "The controller rejected the value. The hot water target must be at least 3 °C below the hot water cut-off."
+    },
+    "locked": {
+      "message": "The controller has locked this value."
+    },
+    "not_calibrated": {
+      "message": "Automatic mode requires calibrated sensors."
+    },
+    "rejected": {
+      "message": "The controller rejected the command."
     }
   }
 }

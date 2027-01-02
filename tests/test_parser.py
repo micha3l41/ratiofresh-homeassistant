@@ -52,3 +52,49 @@ def test_negative_temperature() -> None:
 def test_invalid_line(line: str) -> None:
     with pytest.raises(parser.ParseError):
         parser.parse_line(line)
+
+
+STATUS = (
+    "$S,run=0,mode=1,st=ZAPFEN,err=0,set=47.0,t1=41.8,t2=err,t3=-1.5,t4=41.8,fl=7.9,"
+    "p1=100,p2=0,k41=1,slot=4,day=6,time=13:05,clk=1,cal=1"
+)
+
+
+def _sum(text: str) -> str:
+    return f"{text}*{parser.checksum(text)}"
+
+
+def test_new_status() -> None:
+    reading = parser.parse_message(_sum(STATUS))
+    assert reading.firmware == "new"
+    assert (reading.weekday, reading.clock) == (5, time(13, 5))
+    assert (reading.hot_water, reading.circulation, reading.buffer) == (41.8, None, -1.5)
+    assert (reading.state, reading.fault, reading.relay) == ("tapping", "none", True)
+
+
+def test_new_messages() -> None:
+    assert parser.parse_message("$OK*20") == parser.Reply(None)
+    assert parser.parse_message("$V,p1n=2,0,10*4F") == parser.Param("p1n", 2, 0, 10)
+    assert parser.parse_message(_sum("$ERR,bereich")).error == "bereich"
+    assert parser.parse_message(_sum("$H,GET ALL | S   v0.5")).version == "0.5"
+
+
+def test_original_via_message() -> None:
+    assert parser.parse_message(LINE).firmware == "original"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        STATUS,
+        _sum(STATUS).replace("41.8", "91.8", 1),
+        _sum(STATUS.replace("t1=41.8,", "")),
+        _sum(STATUS.replace("err=0", "err=9")),
+        _sum("$V,ww"),
+        "$",
+        "$Ü*00",
+    ],
+)
+def test_invalid_new_line(line: str) -> None:
+    with pytest.raises(parser.ParseError):
+        parser.parse_message(line)

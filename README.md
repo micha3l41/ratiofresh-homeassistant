@@ -4,7 +4,8 @@ Liest die Datenausgabe der Frischwasserstation **Wagner & Co RATIOfresh 250** ü
 
 - Einrichtung über die Oberfläche, kein YAML
 - Neue Werte sofort nach jeder Datenzeile (ab Werk alle 3 Sekunden)
-- Liest nur mit und sendet nichts an den Regler
+- Läuft mit dem Originalregler und mit der [neuen PIC-Firmware](regler-umbau/README.md), erkennt den Wechsel selbst
+- Originalregler: liest nur mit und sendet nichts. Neue PIC-Firmware: zusätzlich bedienbar
 - Verbindet sich nach einer Unterbrechung selbst wieder
 
 > [!NOTE]
@@ -20,7 +21,7 @@ Liest die Datenausgabe der Frischwasserstation **Wagner & Co RATIOfresh 250** ü
 
 ### Über HACS
 
-[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DEIN-GITHUB-NAME&repository=ratiofresh-homeassistant&category=integration)
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=micha3l41&repository=ratiofresh-homeassistant&category=integration)
 
 1. Öffne HACS und wähle im Menü oben rechts **Benutzerdefinierte Repositories**.
 2. Trage `https://github.com/micha3l41/ratiofresh-homeassistant` ein und wähle den Typ **Integration**.
@@ -42,6 +43,7 @@ Liest die Datenausgabe der Frischwasserstation **Wagner & Co RATIOfresh 250** ü
 |---|---|
 | Anschluss | Am besten der Pfad unter `/dev/serial/by-id/`. Er bleibt nach einem Neustart gleich. |
 | Baudrate | Meist 19200, bei älteren Reglern 9600 |
+| Regler-Firmware | „Automatisch erkennen“ passt immer. „Original“ oder „Neue PIC-Firmware“ legt sie fest, Zeilen der anderen werden dann ignoriert. |
 
 Die Einrichtung wartet bis zu 20 Sekunden auf eine gültige Datenzeile. Sind mehrere Adapter angeschlossen, achte darauf, den der Frischwasserstation zu wählen.
 
@@ -70,7 +72,35 @@ Ab Werk deaktiviert sind die Fühler der Felder 8–10 und die Felder 25–28, d
 
 **Warmwasser Soll** kann unter dem Wert im Reglermenü liegen. In den bisherigen Aufzeichnungen lag das Feld bei kühlem Speicher immer 10 K unter dem Primärvorlauf.
 
-## Aufbau der Datenzeile
+## Originalregler und neue PIC-Firmware
+
+Tausche den PIC bei gezogenem Netzstecker. An Home Assistant ist nichts umzustellen: Die Integration erkennt an jeder Zeile, welche Firmware läuft, und zeigt sie unter **Regler-Firmware** an. Die Entitäten der Tabelle oben behalten Namen und Verlauf.
+
+Nur mit der neuen PIC-Firmware gibt es außerdem:
+
+| Entität | Art | Wert im Regler |
+|---|---|---|
+| Automatikbetrieb | Schalter | `mode` |
+| Zirkulation freigegeben | Schalter | `p2m` |
+| Zirkulation Modus (Dauernd, Zeitprogramm) | Auswahl | `cmode` |
+| Warmwasser Sollwert | Zahl | `ww` |
+| Standby Sollwert | Zahl | `sby` |
+| Zirkulation Vorlauf Sollwert | Zahl | `zvl` |
+| Zirkulation Rücklauf Maximum | Zahl | `rlmax` |
+| Warmwasserpumpe Nachlauf (ab Firmware 0.5) | Zahl | `p1n` |
+| Regleruhr stellen | Taster | `day`, `time` |
+| Zustand, Störung, Störungsursache, Betriebszustand, Relais K41 | nur Anzeige | Statuszeile |
+| Warmwasserpumpe Ansteuerung, Warmwasser Abschaltung | nur Anzeige | `p1m`, `lim` |
+
+- Nach dem Wechsel zurück auf den Originalregler sind sie „nicht verfügbar“ und kommen mit der neuen Firmware wieder.
+- Pumpenansteuerung, Abschalttemperatur, Desinfektion, Kalibrierung und Testmodus sind absichtlich nur am Regler änderbar.
+- Steht „Warmwasserpumpe Ansteuerung“ auf **Ein/Aus**, regelt der Regler die Temperatur nicht. Warmwasser Sollwert, Standby und Zirkulation Vorlauf haben dann keine Wirkung.
+- **Automatikbetrieb** startet die Pumpe in der angezeigten Ansteuerung. Hat die Pumpe eine eigene Elektronik, muss dort **Ein/Aus** stehen, nicht „Automatik (getaktet)“.
+- Zum Bedienen muss die Sendeleitung des Adapters (TX) am Regler (R) angeschlossen sein. Zum Mitlesen reicht die andere Leitung. Ein CP2102 mit 3,3 V braucht dafür einen Pegelwandler auf 5 V, siehe [PIC-Firmware](regler-umbau/pic-firmware/README.md).
+- Jede Änderung wird im EEPROM des PIC gespeichert. Ändere die Werte nicht laufend per Automation.
+- Am Regler geänderte Werte erscheinen nach höchstens fünf Minuten.
+
+## Aufbau der Datenzeile (Originalregler)
 
 8 Datenbits, keine Parität, 1 Stoppbit. Eine Zeile hat 28 Felder, getrennt durch Leerzeichen:
 
@@ -91,7 +121,7 @@ Ab Werk deaktiviert sind die Fühler der Felder 8–10 und die Felder 25–28, d
 | 24 | `100` | Leistung der Zirkulationspumpe in % |
 | 25–28 | `0 0000 013 020` | Unbekannt |
 
-Du kennst die Bedeutung der Felder 25–28? Dann eröffne gern ein [Issue](https://github.com/DEIN-GITHUB-NAME/ratiofresh-homeassistant/issues).
+Du kennst die Bedeutung der Felder 25–28? Dann eröffne gern ein [Issue](https://github.com/micha3l41/ratiofresh-homeassistant/issues).
 
 ## Fehlersuche
 
@@ -100,6 +130,7 @@ Du kennst die Bedeutung der Felder 25–28? Dann eröffne gern ein [Issue](https
 | Anschluss lässt sich nicht öffnen | Prüfe, ob der Adapter vorhanden ist und kein anderes Programm ihn nutzt. |
 | Keine gültige Datenzeile | Probiere die andere Baudrate. Prüfe Kabel und RS232-Intervall am Regler. |
 | Entitäten „nicht verfügbar“ | Seit mindestens 30 Sekunden kam keine gültige Zeile. Prüfe Kabel und Adapter. |
+| „Der Regler hat nicht geantwortet“ | Nur neue Firmware: Die Sendeleitung zum Regler fehlt oder ist vertauscht. |
 | Temperatur „unbekannt“ | Der Regler meldet 222,2: Fühler fehlt oder ist defekt. |
 
 Für die Rohdaten aktivierst du bei der Integration **Debug-Protokollierung aktivieren**. Jede Zeile erscheint dann als `Empfangen: …` im Protokoll.
