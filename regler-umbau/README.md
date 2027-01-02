@@ -10,4 +10,4 @@ Unterlagen zum Ersatz der Originalsoftware auf der Reglerplatine novatec MDSL072
 > [!WARNING]
 > Auf der Reglerplatine liegen 230 V. Arbeiten nur bei gezogenem Netzstecker. Eine fehlerhafte Regelung kann Verbrühungen verursachen, ein thermostatischer Verbrühschutz im Warmwasser bleibt nötig.
 
-Die Home-Assistant-Integration in diesem Repository liest das Datenformat der **Original**-Firmware. Mit der neuen Firmware funktioniert sie erst nach einer Anpassung.
+Die Home-Assistant-Integration in diesem Repository versteht ab Version 1.1.0 beide Firmwares und erkennt den Wechsel selbst, siehe [README](../README.md#originalregler-und-neue-pic-firmware).

@@ -84,7 +84,7 @@ Jeder Wert aus dem Menü ist auch seriell erreichbar. Zeilenende CR oder LF.
 | `SET time 845`, `SET day 5` | 14:05 Uhr (Minuten seit Mitternacht), Freitag |
 
 Temperaturen mit einer Nachkommastelle (`cp1`, `cp2`, `st1` bis `st4`, `of1` bis `of4`) und `sfl` werden mal 10 eingegeben.
-Antwort `$OK` oder `$ERR,...`. Ausgaben enden mit `*HH` (XOR aller Zeichen davor). Bei Befehlen ist die Prüfsumme freiwillig, wird aber geprüft, wenn sie da ist. Die Datenzeile hat ein **neues Format**. Node-RED und die Home-Assistant-Integration `ratiofresh` in diesem Repository lesen nur das Originalformat und müssen angepasst werden:
+Antwort `$OK` oder `$ERR,...`. Ausgaben enden mit `*HH` (XOR aller Zeichen davor). Bei Befehlen ist die Prüfsumme freiwillig, wird aber geprüft, wenn sie da ist. Die Datenzeile hat ein **neues Format**. Die Home-Assistant-Integration `ratiofresh` in diesem Repository versteht es ab Version 1.1.0. Node-RED muss angepasst werden:
 
 `$S,run=0,mode=1,st=ZAPFEN,err=0,set=47.0,t1=46.9,t2=14.1,t3=65.0,t4=62.3,fl=8.0,p1=29,p2=0,k41=0,slot=5,day=5,time=14:05,clk=1,cal=1*HH`
 

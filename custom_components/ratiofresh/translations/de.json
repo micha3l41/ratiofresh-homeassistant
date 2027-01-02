@@ -6,11 +6,13 @@
         "description": "Wähle den Anschluss, an dem die RATIOfresh hängt. Die Prüfung wartet bis zu 20 Sekunden auf eine Datenzeile. Wähle nicht den Anschluss deiner Heizung.",
         "data": {
           "port": "Serieller Anschluss",
-          "baudrate": "Baudrate"
+          "baudrate": "Baudrate",
+          "firmware": "Regler-Firmware"
         },
         "data_description": {
           "port": "Gerätepfad oder Netzwerkadresse, zum Beispiel socket://192.168.1.50:8899",
-          "baudrate": "Meist 19200, bei älteren Reglern 9600"
+          "baudrate": "Meist 19200, bei älteren Reglern 9600",
+          "firmware": "Automatisch erkennt auch einen späteren Wechsel des PIC"
         }
       },
       "reconfigure": {
@@ -18,11 +20,13 @@
         "description": "Wähle den Anschluss, an dem die RATIOfresh hängt. Die Prüfung wartet bis zu 20 Sekunden auf eine Datenzeile. Wähle nicht den Anschluss deiner Heizung.",
         "data": {
           "port": "Serieller Anschluss",
-          "baudrate": "Baudrate"
+          "baudrate": "Baudrate",
+          "firmware": "Regler-Firmware"
         },
         "data_description": {
           "port": "Gerätepfad oder Netzwerkadresse, zum Beispiel socket://192.168.1.50:8899",
-          "baudrate": "Meist 19200, bei älteren Reglern 9600"
+          "baudrate": "Meist 19200, bei älteren Reglern 9600",
+          "firmware": "Automatisch erkennt auch einen späteren Wechsel des PIC"
         }
       }
     },
@@ -45,6 +49,12 @@
       },
       "pump_circulation_running": {
         "name": "Zirkulationspumpe"
+      },
+      "fault": {
+        "name": "Störung"
+      },
+      "relay_k41": {
+        "name": "Relais K41"
       }
     },
     "sensor": {
@@ -92,7 +102,126 @@
       },
       "unknown_field": {
         "name": "Unbekanntes Feld {field}"
+      },
+      "firmware": {
+        "name": "Regler-Firmware",
+        "state": {
+          "original": "Original",
+          "new": "Neue PIC-Firmware"
+        }
+      },
+      "state": {
+        "name": "Zustand",
+        "state": {
+          "off": "Aus",
+          "ready": "Bereit",
+          "tapping": "Zapfung",
+          "standby": "Standby oder Nachlauf",
+          "circulation": "Zirkulation",
+          "disinfection": "Desinfektion",
+          "test": "Test"
+        }
+      },
+      "fault": {
+        "name": "Störungsursache",
+        "state": {
+          "none": "Keine",
+          "not_calibrated": "Nicht kalibriert",
+          "sensor_t1": "Fühler T1",
+          "sensor_t2": "Fühler T2",
+          "too_hot": "Warmwasser zu heiß",
+          "buffer_cold": "Speicher zu kalt",
+          "disinfection": "Desinfektion"
+        }
+      },
+      "operation": {
+        "name": "Betriebszustand Regler",
+        "state": {
+          "normal": "Normal",
+          "test": "Test",
+          "simulation": "Simulation"
+        }
+      },
+      "pump_hot_water_mode": {
+        "name": "Warmwasserpumpe Ansteuerung",
+        "state": {
+          "off": "Aus",
+          "auto": "Automatik (getaktet)",
+          "pwm": "PWM",
+          "on_off": "Ein/Aus"
+        }
+      },
+      "hot_water_limit": {
+        "name": "Warmwasser Abschaltung"
       }
+    },
+    "number": {
+      "hot_water_target": {
+        "name": "Warmwasser Sollwert"
+      },
+      "standby_target": {
+        "name": "Standby Sollwert"
+      },
+      "circulation_flow_target": {
+        "name": "Zirkulation Vorlauf Sollwert"
+      },
+      "circulation_return_max": {
+        "name": "Zirkulation Rücklauf Maximum"
+      },
+      "pump_overrun": {
+        "name": "Warmwasserpumpe Nachlauf"
+      }
+    },
+    "switch": {
+      "automatic": {
+        "name": "Automatikbetrieb"
+      },
+      "circulation_enabled": {
+        "name": "Zirkulation freigegeben"
+      }
+    },
+    "select": {
+      "circulation_mode": {
+        "name": "Zirkulation Modus",
+        "state": {
+          "permanent": "Dauernd",
+          "schedule": "Zeitprogramm"
+        }
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Regleruhr stellen"
+      }
+    }
+  },
+  "selector": {
+    "firmware": {
+      "options": {
+        "auto": "Automatisch erkennen",
+        "original": "Original (Wagner)",
+        "new": "Neue PIC-Firmware"
+      }
+    }
+  },
+  "exceptions": {
+    "not_available": {
+      "message": "Der Regler mit der neuen PIC-Firmware ist gerade nicht erreichbar."
+    },
+    "no_reply": {
+      "message": "Der Regler hat nicht geantwortet. Ist die Sendeleitung zum Regler (RX) angeschlossen?"
+    },
+    "out_of_range": {
+      "message": "Der Regler lehnt den Wert ab. Der Warmwasser-Sollwert muss mindestens 3 °C unter der Warmwasser-Abschaltung liegen."
+    },
+    "locked": {
+      "message": "Der Regler hat diesen Wert gesperrt."
+    },
+    "not_calibrated": {
+      "message": "Die Automatik lässt sich erst nach der Kalibrierung der Fühler einschalten."
+    },
+    "rejected": {
+      "message": "Der Regler hat den Befehl abgelehnt."
     }
   }
 }

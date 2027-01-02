@@ -18,7 +18,16 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
-from .const import BAUDRATES, CONF_BAUDRATE, DEFAULT_BAUDRATE, DOMAIN, PROBE_TIMEOUT
+from .const import (
+    BAUDRATES,
+    CONF_BAUDRATE,
+    CONF_FIRMWARE,
+    DEFAULT_BAUDRATE,
+    DOMAIN,
+    FIRMWARE_AUTO,
+    PROBE_TIMEOUT,
+)
+from .parser import FIRMWARE_NEW, FIRMWARE_ORIGINAL
 from .reader import probe
 
 _LOGGER = logging.getLogger(__name__)
@@ -51,7 +60,11 @@ class RatiofreshConfigFlow(ConfigFlow, domain=DOMAIN):
         """Liefert einen Fehlerschlüssel oder None."""
         try:
             reading = await self.hass.async_add_executor_job(
-                probe, data[CONF_PORT], data[CONF_BAUDRATE], PROBE_TIMEOUT
+                probe,
+                data[CONF_PORT],
+                data[CONF_BAUDRATE],
+                PROBE_TIMEOUT,
+                data[CONF_FIRMWARE],
             )
         except (OSError, TypeError, ValueError) as err:
             _LOGGER.debug("Anschluss nicht nutzbar: %s", err)
@@ -75,10 +88,18 @@ class RatiofreshConfigFlow(ConfigFlow, domain=DOMAIN):
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Required(CONF_FIRMWARE): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[FIRMWARE_AUTO, FIRMWARE_ORIGINAL, FIRMWARE_NEW],
+                        mode=SelectSelectorMode.DROPDOWN,
+                        translation_key=CONF_FIRMWARE,
+                    )
+                ),
             }
         )
         suggested = {
             CONF_BAUDRATE: str(defaults.get(CONF_BAUDRATE, DEFAULT_BAUDRATE)),
+            CONF_FIRMWARE: defaults.get(CONF_FIRMWARE, FIRMWARE_AUTO),
         }
         if CONF_PORT in defaults:
             suggested[CONF_PORT] = defaults[CONF_PORT]
@@ -130,4 +151,5 @@ def _normalize(user_input: dict[str, Any]) -> dict[str, Any]:
     return {
         CONF_PORT: user_input[CONF_PORT].strip(),
         CONF_BAUDRATE: int(user_input[CONF_BAUDRATE]),
+        CONF_FIRMWARE: user_input[CONF_FIRMWARE],
     }

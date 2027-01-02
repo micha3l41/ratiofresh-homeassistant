@@ -1,13 +1,13 @@
 {
   "domain": "ratiofresh",
   "name": "RATIOfresh 250",
-  "codeowners": ["@DEIN-GITHUB-NAME"],
+  "codeowners": ["@micha3l41"],
   "config_flow": true,
-  "documentation": "https://github.com/DEIN-GITHUB-NAME/ratiofresh-homeassistant",
+  "documentation": "https://github.com/micha3l41/ratiofresh-homeassistant",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/DEIN-GITHUB-NAME/ratiofresh-homeassistant/issues",
+  "issue_tracker": "https://github.com/micha3l41/ratiofresh-homeassistant/issues",
   "loggers": ["custom_components.ratiofresh"],
   "requirements": ["pyserial>=3.5"],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
